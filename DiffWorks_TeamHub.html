@@ -1,0 +1,1340 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Diff Works · Team Hub</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:ital,wght@0,300;0,400;0,500;0,600;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+/* ── Reset & Tokens ─────────────────────────────── */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{
+  --bg:#070707;--surf:#0d0d0d;--card:#131313;--b:#1e1e1e;--bright:#2a2a2a;
+  --accent:#00C4FF;--purple:#9B72FF;--green:#00E87A;--amber:#FFB300;
+  --red:#FF4444;--pink:#FF69B4;
+  --t:#EFEFEF;--t2:#777;--t3:#333;
+  --mono:'JetBrains Mono',monospace;
+  --disp:'Bebas Neue',Impact,'Arial Black',sans-serif;
+  --body:'DM Sans',-apple-system,sans-serif;
+  --r:8px;--r-lg:12px;--sidebar:220px;--ai-panel:320px;
+}
+html,body{height:100%;overflow:hidden}
+body{background:var(--bg);color:var(--t);font-family:var(--body);font-size:14px}
+::-webkit-scrollbar{width:4px;height:4px}
+::-webkit-scrollbar-track{background:transparent}
+::-webkit-scrollbar-thumb{background:var(--bright);border-radius:2px}
+input,textarea,select{background:var(--surf);border:1px solid var(--b);border-radius:var(--r);color:var(--t);font-family:var(--body);font-size:13px;padding:8px 11px;outline:none;width:100%}
+input:focus,textarea:focus,select:focus{border-color:var(--accent)}
+select option{background:var(--card)}
+textarea{resize:vertical;min-height:70px}
+button{cursor:pointer;font-family:var(--body);border:none;outline:none}
+a{color:var(--accent);text-decoration:none}
+
+/* ── App Shell ────────────────────────────────── */
+#app{display:grid;grid-template-columns:var(--sidebar) 1fr var(--ai-panel);grid-template-rows:48px 1fr;height:100vh;overflow:hidden}
+#topbar{grid-column:1/-1;background:var(--surf);border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between;padding:0 16px;gap:12px;z-index:30}
+#sidebar{background:var(--surf);border-right:1px solid var(--b);display:flex;flex-direction:column;overflow-y:auto;padding:8px 0}
+#main{overflow-y:auto;padding:20px;background:var(--bg)}
+#ai-panel{background:var(--surf);border-left:1px solid var(--b);display:flex;flex-direction:column;overflow:hidden}
+#sidebar,#main,#ai-panel{min-height:0}
+
+/* ── Topbar ──────────────────────────────────── */
+.tb-brand{display:flex;align-items:center;gap:10px}
+.tb-brand img{height:30px;width:auto}
+.tb-title{font-family:var(--disp);font-size:20px;letter-spacing:3px;line-height:1}
+.tb-sub{font-size:9px;color:var(--accent);letter-spacing:2px;display:block}
+.tb-right{display:flex;align-items:center;gap:10px}
+.user-chip{display:flex;align-items:center;gap:7px;background:var(--card);border:1px solid var(--b);border-radius:20px;padding:4px 12px 4px 4px;font-size:12px;cursor:pointer}
+.user-chip:hover{border-color:var(--accent)}
+.user-avatar{width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0}
+.status-dot{width:7px;height:7px;border-radius:50%;background:var(--green);animation:blink 2.5s infinite}
+
+/* ── Sidebar ─────────────────────────────────── */
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 16px;font-size:13px;color:var(--t2);cursor:pointer;border-left:2px solid transparent;transition:all .15s}
+.nav-item:hover{background:var(--card);color:var(--t)}
+.nav-item.active{background:var(--card);color:var(--accent);border-left-color:var(--accent)}
+.nav-icon{font-size:16px;width:20px;text-align:center;flex-shrink:0}
+.nav-badge{margin-left:auto;background:var(--red);color:#fff;font-size:9px;padding:1px 6px;border-radius:10px;font-weight:600}
+.nav-section{font-size:9px;color:var(--t3);letter-spacing:1.5px;padding:12px 16px 4px;text-transform:uppercase}
+
+/* ── Cards & Sections ────────────────────────── */
+.card{background:var(--card);border:1px solid var(--b);border-radius:var(--r-lg);padding:16px}
+.card-sm{background:var(--card);border:1px solid var(--b);border-radius:var(--r);padding:12px}
+.section-head{display:flex;align-items:center;justify-content:space-between;margin-bottom:16px}
+.section-title{font-family:var(--disp);font-size:20px;letter-spacing:2px}
+.label{font-size:10px;color:var(--t2);letter-spacing:1.5px;text-transform:uppercase;margin-bottom:6px}
+.mono{font-family:var(--mono)}
+.grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.grid-3{display:grid;grid-template-columns:1fr 1fr 1fr;gap:12px}
+.grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.gap-12{display:flex;flex-direction:column;gap:12px}
+.gap-8{display:flex;flex-direction:column;gap:8px}
+
+/* ── Buttons ─────────────────────────────────── */
+.btn{display:inline-flex;align-items:center;gap:6px;padding:7px 14px;border-radius:var(--r);font-size:12px;font-weight:500;transition:all .15s}
+.btn-primary{background:var(--accent);color:#000}
+.btn-primary:hover{filter:brightness(1.1)}
+.btn-ghost{background:transparent;border:1px solid var(--b);color:var(--t2)}
+.btn-ghost:hover{border-color:var(--accent);color:var(--accent)}
+.btn-danger{background:var(--red);color:#fff}
+.btn-sm{padding:4px 10px;font-size:11px}
+.btn-icon{width:30px;height:30px;padding:0;justify-content:center;background:transparent;color:var(--t2);border:1px solid var(--b);border-radius:var(--r)}
+.btn-icon:hover{border-color:var(--accent);color:var(--accent)}
+
+/* ── Badges ──────────────────────────────────── */
+.badge{display:inline-flex;align-items:center;font-size:10px;font-weight:600;padding:2px 8px;border-radius:10px;letter-spacing:.3px}
+.badge-green{background:rgba(0,232,122,.15);color:var(--green)}
+.badge-blue{background:rgba(0,196,255,.15);color:var(--accent)}
+.badge-purple{background:rgba(155,114,255,.15);color:var(--purple)}
+.badge-amber{background:rgba(255,179,0,.15);color:var(--amber)}
+.badge-red{background:rgba(255,68,68,.15);color:var(--red)}
+.badge-gray{background:rgba(255,255,255,.08);color:var(--t2)}
+
+/* ── Progress Bar ────────────────────────────── */
+.prog-track{background:var(--bright);border-radius:4px;height:4px;overflow:hidden}
+.prog-fill{height:100%;border-radius:4px;transition:width .5s}
+
+/* ── Project Cards ───────────────────────────── */
+.proj-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}
+.proj-card{background:var(--card);border:1px solid var(--b);border-radius:var(--r-lg);padding:14px;cursor:pointer;transition:border-color .15s}
+.proj-card:hover{border-color:var(--accent)}
+.proj-card-header{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:8px}
+.proj-name{font-size:13px;font-weight:600;line-height:1.3}
+.proj-client{font-size:11px;color:var(--t2);margin-top:2px}
+.proj-value{font-family:var(--mono);font-size:14px;font-weight:500;color:var(--green)}
+.proj-meta{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:10px;color:var(--t2)}
+.proj-team{display:flex;gap:3px;margin-top:8px}
+.proj-avatar{width:20px;height:20px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:8px;font-weight:700;border:1.5px solid var(--card)}
+
+/* ── Team Board ──────────────────────────────── */
+.team-card{background:var(--card);border:1px solid var(--b);border-radius:var(--r-lg);padding:12px;display:flex;align-items:center;gap:10px}
+.team-avatar-lg{width:38px;height:38px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0;border:2px solid transparent}
+.team-name{font-size:13px;font-weight:500}
+.team-role{font-size:10px;color:var(--t2);margin-top:2px}
+.team-project{font-size:10px;color:var(--t2);margin-top:3px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.online-dot{width:8px;height:8px;border-radius:50%;border:1.5px solid var(--surf);position:absolute;bottom:0;right:0}
+
+/* ── Chat ────────────────────────────────────── */
+.chat-area{display:flex;flex-direction:column;height:100%}
+.chat-messages{flex:1;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:10px}
+.chat-msg{display:flex;gap:9px;align-items:flex-start}
+.chat-msg.mine{flex-direction:row-reverse}
+.chat-bubble{max-width:70%;background:var(--card);border:1px solid var(--b);border-radius:10px;padding:8px 12px}
+.chat-msg.mine .chat-bubble{background:rgba(0,196,255,.1);border-color:rgba(0,196,255,.3)}
+.chat-sender{font-size:10px;font-weight:600;margin-bottom:3px}
+.chat-text{font-size:12px;line-height:1.5}
+.chat-time{font-size:9px;color:var(--t3);margin-top:3px}
+.chat-input-row{display:flex;gap:8px;padding:12px 16px;border-top:1px solid var(--b)}
+.chat-input{flex:1;background:var(--card);border:1px solid var(--b);border-radius:var(--r);padding:9px 12px;font-size:12px;color:var(--t);outline:none;font-family:var(--body)}
+.chat-input:focus{border-color:var(--accent)}
+
+/* ── Check-ins ───────────────────────────────── */
+.checkin-form{background:var(--card);border:1px solid var(--b);border-radius:var(--r-lg);padding:16px}
+.checkin-row{display:flex;gap:10px;align-items:center;padding:10px;background:var(--card);border:1px solid var(--b);border-radius:var(--r);margin-bottom:8px}
+.checkin-row:last-child{margin-bottom:0}
+.mood-btn{padding:5px 10px;border-radius:var(--r);background:var(--surf);border:1px solid var(--b);font-size:16px;cursor:pointer;transition:all .15s}
+.mood-btn.active{border-color:var(--accent);background:rgba(0,196,255,.1)}
+
+/* ── DiffBot Panel ───────────────────────────── */
+.ai-header{padding:12px 14px;border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between}
+.ai-title{font-family:var(--disp);font-size:16px;letter-spacing:2px}
+.ai-status{display:flex;align-items:center;gap:5px;font-size:10px;color:var(--green)}
+.ai-messages{flex:1;overflow-y:auto;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ai-msg{padding:10px 12px;border-radius:var(--r);font-size:12px;line-height:1.6;max-width:90%}
+.ai-msg.user{background:rgba(0,196,255,.1);border:1px solid rgba(0,196,255,.2);align-self:flex-end;color:var(--t)}
+.ai-msg.bot{background:var(--card);border:1px solid var(--b);align-self:flex-start;color:var(--t)}
+.ai-msg.bot strong{color:var(--accent)}
+.ai-msg.thinking{color:var(--t2);font-style:italic}
+.ai-input-wrap{padding:10px;border-top:1px solid var(--b);display:flex;flex-direction:column;gap:8px}
+.ai-input{background:var(--card);border:1px solid var(--b);border-radius:var(--r);padding:9px 11px;font-size:12px;color:var(--t);resize:none;min-height:60px;font-family:var(--body)}
+.ai-input:focus{border-color:var(--purple);outline:none}
+.ai-quick{display:flex;flex-wrap:wrap;gap:5px}
+.ai-quick-btn{padding:3px 9px;border:1px solid var(--b);border-radius:10px;font-size:10px;color:var(--t2);background:transparent;cursor:pointer}
+.ai-quick-btn:hover{border-color:var(--purple);color:var(--purple)}
+.ai-send-row{display:flex;gap:6px;align-items:flex-end}
+.key-hint{font-size:10px;color:var(--t3);margin-top:2px}
+
+/* ── Modal ───────────────────────────────────── */
+.modal-overlay{position:fixed;inset:0;background:rgba(0,0,0,.7);z-index:100;display:flex;align-items:center;justify-content:center;padding:20px}
+.modal{background:var(--card);border:1px solid var(--bright);border-radius:var(--r-lg);width:100%;max-width:600px;max-height:85vh;overflow-y:auto}
+.modal-header{padding:16px 20px;border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:var(--card);z-index:1}
+.modal-title{font-family:var(--disp);font-size:18px;letter-spacing:2px}
+.modal-body{padding:20px}
+.modal-footer{padding:14px 20px;border-top:1px solid var(--b);display:flex;gap:8px;justify-content:flex-end}
+.form-group{margin-bottom:14px}
+.form-label{font-size:11px;color:var(--t2);letter-spacing:1px;text-transform:uppercase;margin-bottom:5px;display:block}
+.form-row{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+
+/* ── Dashboard stats ─────────────────────────── */
+.stat-card{background:var(--card);border:1px solid var(--b);border-radius:var(--r);padding:12px;text-align:center}
+.stat-num{font-family:var(--disp);font-size:28px;letter-spacing:1px;line-height:1}
+.stat-label{font-size:10px;color:var(--t2);letter-spacing:1px;text-transform:uppercase;margin-top:4px}
+
+/* ── Note / activity ─────────────────────────── */
+.note-item{padding:9px 11px;background:var(--surf);border-radius:var(--r);border-left:2px solid var(--purple);margin-bottom:7px}
+.note-author{font-size:10px;color:var(--purple);font-weight:600;margin-bottom:2px}
+.note-text{font-size:12px;color:var(--t2);line-height:1.5}
+.note-date{font-size:9px;color:var(--t3);margin-top:3px}
+
+/* ── Deliverable checklist ───────────────────── */
+.deliv-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid var(--b)}
+.deliv-item:last-child{border-bottom:none}
+.deliv-check{width:16px;height:16px;border-radius:4px;border:1.5px solid var(--bright);background:transparent;cursor:pointer;flex-shrink:0;display:flex;align-items:center;justify-content:center;font-size:10px}
+.deliv-check.done{background:var(--green);border-color:var(--green);color:#000}
+.deliv-text{font-size:12px}
+.deliv-text.done{color:var(--t2);text-decoration:line-through}
+
+/* ── User selector ───────────────────────────── */
+#user-select-screen{position:fixed;inset:0;background:var(--bg);z-index:200;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:20px}
+.user-select-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;max-width:600px}
+.user-select-card{background:var(--card);border:1px solid var(--b);border-radius:var(--r-lg);padding:16px;text-align:center;cursor:pointer;transition:all .15s}
+.user-select-card:hover{border-color:var(--accent);transform:translateY(-2px)}
+.user-select-avatar{width:48px;height:48px;border-radius:50%;margin:0 auto 8px;display:flex;align-items:center;justify-content:center;font-size:18px;font-weight:700}
+.user-select-name{font-size:12px;font-weight:600}
+.user-select-role{font-size:10px;color:var(--t2);margin-top:2px}
+
+/* ── Animations ──────────────────────────────── */
+@keyframes blink{0%,100%{opacity:1}50%{opacity:.3}}
+@keyframes fadeIn{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:translateY(0)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.fade-in{animation:fadeIn .2s ease both}
+.spin{animation:spin .8s linear infinite;display:inline-block}
+
+/* ── Scrollbar for chat/AI ───────────────────── */
+.ai-messages,#chat-messages-wrap,.proj-detail-scroll{scrollbar-width:thin;scrollbar-color:var(--bright) transparent}
+</style>
+</head>
+<body>
+
+<!-- ══ USER SELECT SCREEN ══ -->
+<div id="user-select-screen">
+  <div style="text-align:center;margin-bottom:8px">
+    <img src="https://images.squarespace-cdn.com/content/v1/652b149a82e0757415ac8d95/7575bb76-77a2-466a-9856-787635dc2fbc/Angler_graf_white.png?format=300w" style="height:50px;width:auto;margin-bottom:12px" onerror="this.style.display='none'">
+    <div style="font-family:var(--disp);font-size:28px;letter-spacing:4px">DIFF WORKS</div>
+    <div style="font-size:11px;color:var(--accent);letter-spacing:3px;margin-top:4px">TEAM HUB</div>
+  </div>
+  <div style="font-size:13px;color:var(--t2)">Who are you today?</div>
+  <div class="user-select-grid" id="user-select-grid"></div>
+  <div style="font-size:10px;color:var(--t3)">Data saved in your browser · Shared team data updates on each visit</div>
+</div>
+
+<!-- ══ APP ══ -->
+<div id="app" style="display:none">
+
+  <!-- Topbar -->
+  <div id="topbar">
+    <div class="tb-brand">
+      <img src="https://images.squarespace-cdn.com/content/v1/652b149a82e0757415ac8d95/7575bb76-77a2-466a-9856-787635dc2fbc/Angler_graf_white.png?format=300w" style="height:28px;width:auto" onerror="this.style.display='none'">
+      <div><span class="tb-title">DIFF WORKS</span><span class="tb-sub">TEAM HUB</span></div>
+    </div>
+    <div class="tb-right">
+      <div id="current-user-chip" class="user-chip" onclick="showUserSelect()">
+        <div class="user-avatar" id="topbar-avatar"></div>
+        <span id="topbar-name">—</span>
+        <span style="color:var(--t3);font-size:10px">▾</span>
+      </div>
+      <div class="status-dot"></div>
+    </div>
+  </div>
+
+  <!-- Sidebar -->
+  <div id="sidebar">
+    <div class="nav-section">Workspace</div>
+    <div class="nav-item active" onclick="navigate('dashboard')" data-view="dashboard"><span class="nav-icon">🏠</span> Dashboard</div>
+    <div class="nav-item" onclick="navigate('projects')" data-view="projects"><span class="nav-icon">📋</span> Projects <span class="nav-badge" id="badge-projects" style="display:none"></span></div>
+    <div class="nav-item" onclick="navigate('team')" data-view="team"><span class="nav-icon">👥</span> Team</div>
+    <div class="nav-section">Communication</div>
+    <div class="nav-item" onclick="navigate('chat')" data-view="chat"><span class="nav-icon">💬</span> Team Chat <span class="nav-badge" id="badge-chat" style="display:none"></span></div>
+    <div class="nav-item" onclick="navigate('checkins')" data-view="checkins"><span class="nav-icon">✅</span> Check-ins</div>
+    <div class="nav-section">Settings</div>
+    <div class="nav-item" onclick="navigate('settings')" data-view="settings"><span class="nav-icon">⚙️</span> Settings</div>
+    <div style="flex:1"></div>
+    <div style="padding:12px 16px;font-size:10px;color:var(--t3);border-top:1px solid var(--b)">
+      <div id="api-key-status" style="color:var(--t3)">DiffBot: no key</div>
+      <div style="margin-top:2px">Built by Akira Digital</div>
+    </div>
+  </div>
+
+  <!-- Main -->
+  <div id="main"></div>
+
+  <!-- AI Panel -->
+  <div id="ai-panel">
+    <div class="ai-header">
+      <div>
+        <div class="ai-title">DIFFBOT</div>
+        <div class="ai-status"><span style="width:6px;height:6px;border-radius:50%;background:var(--green);display:inline-block;animation:blink 2.5s infinite"></span> AI Operations Agent</div>
+      </div>
+      <button class="btn-icon btn" id="clear-ai-btn" title="Clear chat" onclick="clearAI()">✕</button>
+    </div>
+    <div class="ai-messages" id="ai-messages"></div>
+    <div class="ai-input-wrap">
+      <div class="ai-quick" id="ai-quick-btns"></div>
+      <div class="ai-send-row">
+        <textarea class="ai-input" id="ai-input" placeholder="Ask DiffBot anything..." rows="2" onkeydown="handleAIKey(event)"></textarea>
+        <button class="btn btn-primary btn-sm" onclick="sendAI()" id="ai-send-btn" style="height:36px;flex-shrink:0">Send</button>
+      </div>
+      <div class="key-hint" id="ai-key-hint"></div>
+    </div>
+  </div>
+
+</div>
+
+<!-- ══ MODALS ══ -->
+<div id="modal-overlay" style="display:none" class="modal-overlay" onclick="closeModal(event)">
+  <div class="modal" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <div class="modal-title" id="modal-title">Modal</div>
+      <button class="btn-icon btn" onclick="closeModal()">✕</button>
+    </div>
+    <div class="modal-body" id="modal-body"></div>
+    <div class="modal-footer" id="modal-footer"></div>
+  </div>
+</div>
+
+<script>
+/* ═══════════════════════════════════════════════════
+   DATA DEFINITIONS
+═══════════════════════════════════════════════════ */
+const TEAM = [
+  {id:'tk',   name:'TK',      role:'Creative Dir.',   type:'staff',      ini:'TK', color:'#9B72FF'},
+  {id:'jd',   name:'Jordan',  role:'DP / Camera',     type:'staff',      ini:'JR', color:'#00C4FF'},
+  {id:'mi',   name:'Mia',     role:'Editor',          type:'staff',      ini:'MI', color:'#00E87A'},
+  {id:'da',   name:'Darius',  role:'Audio Eng.',      type:'staff',      ini:'DA', color:'#FFB300'},
+  {id:'ke',   name:'Kelis',   role:'Proj. Coord.',    type:'staff',      ini:'KE', color:'#FF69B4'},
+  {id:'am',   name:'Andre M.',role:'Camera Op',       type:'contractor', ini:'AM', color:'#00C4FF'},
+  {id:'zl',   name:'Zara L.', role:'Motion Design',   type:'contractor', ini:'ZL', color:'#9B72FF'},
+  {id:'mt',   name:'Marcus T.',role:'Photographer',   type:'contractor', ini:'MT', color:'#888'},
+  {id:'br',   name:'Bianca R.',role:'Prod. Asst.',    type:'contractor', ini:'BR', color:'#00E87A'},
+  {id:'dk',   name:'Dev K.',  role:'Motion Design',   type:'contractor', ini:'DK', color:'#9B72FF'},
+  {id:'ls',   name:'Layla S.',role:'Photographer',    type:'contractor', ini:'LS', color:'#888'},
+  {id:'jp',   name:'James P.',role:'Camera Op',       type:'contractor', ini:'JP', color:'#00C4FF'},
+  {id:'na',   name:'Nikki A.',role:'Prod. Asst.',     type:'contractor', ini:'NA', color:'#888'},
+  {id:'tw',   name:'Trey W.', role:'Camera Op',       type:'contractor', ini:'TW', color:'#00C4FF'},
+  {id:'fo',   name:'Femi O.', role:'Prod. Asst.',     type:'contractor', ini:'FO', color:'#FFB300'},
+];
+
+const DEFAULT_PROJECTS = [
+  {id:'p1',name:'TechFlow Brand Video',client:'TechFlow Inc.',type:'Commercial Video',status:'production',progress:75,value:45000,due:'2026-05-25',description:'Full brand story video for TechFlow product launch. 3-minute hero video + 6 social cuts.',team:['TK','Jordan','Mia','Dev K.'],notes:[{author:'TK',text:'Client approved storyboard. Moving to principal photography this week.',date:'2026-05-10'}],links:[{label:'Google Drive',url:'#'},{label:'Asana',url:'#'}],deliverables:[{text:'Storyboard',done:true},{text:'Principal Photography',done:true},{text:'Rough Cut',done:false},{text:'Color Grade',done:false},{text:'Final Delivery',done:false}]},
+  {id:'p2',name:'Oakland Eats Campaign',client:'Oakland Eats',type:'Photo + Design',status:'editing',progress:90,value:8500,due:'2026-05-16',description:'Restaurant lifestyle photography and social media assets.',team:['Mia','Marcus T.'],notes:[{author:'Mia',text:'Color grading done. Sending selects to client tonight.',date:'2026-05-11'}],links:[{label:'Dropbox',url:'#'}],deliverables:[{text:'Location Shoot',done:true},{text:'Photo Selects',done:true},{text:'Retouching',done:true},{text:'Client Review',done:false},{text:'Final Files',done:false}]},
+  {id:'p3',name:'SF Tech Summit A/V',client:'SF Tech Conf.',type:'Event A/V',status:'prep',progress:40,value:22000,due:'2026-05-28',description:'Full A/V production for 3-day tech conference. Live streaming + recording all sessions.',team:['TK','Jordan','Darius','Andre M.','James P.'],notes:[{author:'Kelis',text:'Venue walkthrough confirmed Apr 14. Need equipment manifest by April 16.',date:'2026-05-09'}],links:[{label:'Asana',url:'#'}],deliverables:[{text:'Site Survey',done:true},{text:'Equipment List',done:false},{text:'Crew Brief',done:false},{text:'Rehearsal',done:false},{text:'Event Day',done:false}]},
+  {id:'p4',name:'Petty Realty Rebrand',client:'Petty Realty',type:'Design & Print',status:'design',progress:60,value:6500,due:'2026-05-21',description:'Full brand refresh — logo, print materials, social templates, and yard sign system.',team:['Zara L.','TK'],notes:[{author:'Zara L.',text:'Logo v3 sent for approval. Awaiting client feedback.',date:'2026-05-10'}],links:[{label:'Figma',url:'#'}],deliverables:[{text:'Brand Discovery',done:true},{text:'Logo Concepts',done:true},{text:'Logo v3',done:true},{text:'Print Templates',done:false},{text:'Brand Guide',done:false}]},
+  {id:'p5',name:'Youth Workshop S2',client:"Boys & Girls Club",type:'Youth Workshop',status:'active',progress:80,value:18000,due:'2026-07-30',description:'10-session media production workshop series for youth ages 13-18 at Fruitvale location.',team:['TK','Bianca R.','Femi O.'],notes:[{author:'TK',text:'Sessions 1-8 complete. Incredible work from the students.',date:'2026-05-08'}],links:[{label:'Curriculum',url:'#'}],deliverables:[{text:'Curriculum Design',done:true},{text:'Sessions 1-5',done:true},{text:'Sessions 6-8',done:true},{text:'Sessions 9-10',done:false},{text:'Final Showcase',done:false}]},
+  {id:'p6',name:'NovaCo Product Launch',client:'NovaCo',type:'Commercial Video',status:'onboarding',progress:10,value:55000,due:'2026-06-15',description:'Hero product launch video + full suite of digital assets for Q2 launch campaign.',team:['TK'],notes:[{author:'TK',text:'Kickoff call done. Brief coming this week.',date:'2026-05-11'}],links:[],deliverables:[{text:'Kickoff Call',done:true},{text:'Creative Brief',done:false},{text:'Pre-Production',done:false},{text:'Production',done:false},{text:'Post',done:false}]},
+  {id:'p7',name:'OUSD District Pilot',client:'Oakland USD',type:'Youth Workshop',status:'proposal',progress:20,value:75000,due:'2026-06-01',description:'Semester-long media arts program across 3 OUSD schools. Targeting Title I grant funding.',team:['TK','Kelis'],notes:[{author:'Kelis',text:'Proposal submitted to district. Decision expected by May 1.',date:'2026-05-09'}],links:[{label:'Proposal Doc',url:'#'}],deliverables:[{text:'Proposal Draft',done:true},{text:'Budget Submission',done:true},{text:'District Meeting',done:false},{text:'Contract',done:false}]},
+];
+
+const DEFAULT_CHAT = [
+  {id:'c1',from:'TK',text:'Good morning team 🙌 big week ahead — TechFlow shoot continues today, Oakland Eats review Thursday.',time:'8:02 AM',date:'Today'},
+  {id:'c2',from:'Jordan',text:'On it. Heading to the studio at 9. Equipment loaded.',time:'8:15 AM',date:'Today'},
+  {id:'c3',from:'Mia',text:'Oakland Eats color grade is done. Sending selects to client tonight for review.',time:'8:44 AM',date:'Today'},
+  {id:'c4',from:'Kelis',text:'Reminder: SF Summit crew brief needs to be ready by Friday. @TK can we sync at 3pm?',time:'9:01 AM',date:'Today'},
+  {id:'c5',from:'TK',text:'@Kelis yes 3pm works. Putting it on the calendar now.',time:'9:08 AM',date:'Today'},
+];
+
+/* ═══════════════════════════════════════════════════
+   STATE & STORAGE
+═══════════════════════════════════════════════════ */
+const STORE_KEY = 'diffworks_hub_v2';
+
+let S = {
+  view: 'dashboard',
+  currentUser: null,
+  settings: { apiKey: '' },
+  projects: DEFAULT_PROJECTS,
+  checkins: [],
+  chat: DEFAULT_CHAT,
+  aiMessages: [],
+  editingProject: null,
+};
+
+function loadState() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(STORE_KEY) || '{}');
+    S = { ...S, ...saved };
+    if (!S.projects || S.projects.length === 0) S.projects = DEFAULT_PROJECTS;
+    if (!S.chat || S.chat.length === 0) S.chat = DEFAULT_CHAT;
+  } catch(e) { /* use defaults */ }
+}
+
+function saveState() {
+  try { localStorage.setItem(STORE_KEY, JSON.stringify(S)); } catch(e) {}
+}
+
+/* ═══════════════════════════════════════════════════
+   HELPERS
+═══════════════════════════════════════════════════ */
+function uid() { return 'x' + Math.random().toString(36).substr(2,9); }
+
+function today() {
+  return new Date().toLocaleDateString('en-US',{weekday:'long',month:'long',day:'numeric',year:'numeric'});
+}
+
+function todayKey() {
+  return new Date().toISOString().split('T')[0];
+}
+
+function daysUntil(dateStr) {
+  const diff = new Date(dateStr) - new Date();
+  return Math.ceil(diff / (1000*60*60*24));
+}
+
+function formatDate(dateStr) {
+  if(!dateStr) return '—';
+  return new Date(dateStr+'T00:00:00').toLocaleDateString('en-US',{month:'short',day:'numeric'});
+}
+
+function statusColor(s) {
+  const m={production:'#00E87A',active:'#00E87A',editing:'#00E87A',prep:'#00C4FF',design:'#00C4FF',onboarding:'#9B72FF',proposal:'#FFB300',complete:'#555'};
+  return m[s]||'#555';
+}
+
+function statusLabel(s) {
+  const m={production:'Production',active:'Active',editing:'Editing',prep:'Pre-Prod',design:'Design',onboarding:'Onboarding',proposal:'Proposal',complete:'Complete'};
+  return m[s]||s;
+}
+
+function statusBadge(s) {
+  const colors={production:'green',active:'green',editing:'green',prep:'blue',design:'blue',onboarding:'purple',proposal:'amber',complete:'gray'};
+  return `<span class="badge badge-${colors[s]||'gray'}">${statusLabel(s)}</span>`;
+}
+
+function memberColor(name) {
+  const m = TEAM.find(t=>t.name===name);
+  return m ? m.color : '#888';
+}
+
+function memberIni(name) {
+  const m = TEAM.find(t=>t.name===name);
+  return m ? m.ini : name.substr(0,2).toUpperCase();
+}
+
+function teamAvatars(names, size=20) {
+  return names.slice(0,5).map(n=>`<div class="proj-avatar" style="width:${size}px;height:${size}px;font-size:${size*.38}px;background:${memberColor(n)}18;color:${memberColor(n)};border-color:var(--card)">${memberIni(n)}</div>`).join('') + (names.length>5?`<div class="proj-avatar" style="width:${size}px;height:${size}px;font-size:${size*.38}px;background:var(--bright);color:var(--t2);border-color:var(--card)">+${names.length-5}</div>`:'');
+}
+
+function progressColor(p) {
+  if(p>=80) return '#00E87A';
+  if(p>=50) return '#00C4FF';
+  return '#FFB300';
+}
+
+/* ═══════════════════════════════════════════════════
+   NAVIGATION
+═══════════════════════════════════════════════════ */
+function navigate(view) {
+  S.view = view;
+  document.querySelectorAll('.nav-item').forEach(el=>{
+    el.classList.toggle('active', el.dataset.view===view);
+  });
+  const main = document.getElementById('main');
+  if (main) main.style.padding = view === 'chat' ? '0' : '20px';
+  renderMain();
+}
+
+/* ═══════════════════════════════════════════════════
+   VIEW: DASHBOARD
+═══════════════════════════════════════════════════ */
+function viewDashboard() {
+  const totalRevenue = 261000;
+  const pct = Math.round(totalRevenue/1000000*100);
+  const dueThisWeek = S.projects.filter(p=>{const d=daysUntil(p.due);return d>=0&&d<=7&&p.status!=='complete';}).length;
+  const todayCI = S.checkins.filter(c=>c.date===todayKey());
+  const inProd = S.projects.filter(p=>['production','active','editing'].includes(p.status)).length;
+
+  const upcoming = [...S.projects]
+    .filter(p=>p.status!=='complete'&&p.due)
+    .sort((a,b)=>new Date(a.due)-new Date(b.due))
+    .slice(0,4);
+
+  return `
+<div class="fade-in">
+  <div class="section-head">
+    <div>
+      <div class="section-title">Dashboard</div>
+      <div style="font-size:12px;color:var(--t2);margin-top:2px">${today()}</div>
+    </div>
+    <div style="font-size:12px;color:var(--t2)">Welcome back, <strong style="color:var(--t)">${S.currentUser?.name||'TK'}</strong> 👋</div>
+  </div>
+
+  <!-- KPIs -->
+  <div class="grid-4" style="margin-bottom:16px">
+    <div class="stat-card" style="border-top:3px solid var(--accent);position:relative;overflow:hidden">
+      <div style="position:absolute;top:0;left:0;height:3px;width:${pct}%;background:linear-gradient(90deg,var(--accent),var(--purple))"></div>
+      <div style="position:absolute;top:0;left:${pct}%;right:0;height:3px;background:var(--b)"></div>
+      <div class="stat-label" style="margin-top:4px">Revenue to $1M</div>
+      <div class="stat-num" style="font-size:22px">$261K</div>
+      <div style="margin-top:8px;background:var(--b);border-radius:3px;height:3px;overflow:hidden"><div style="width:${pct}%;height:100%;background:linear-gradient(90deg,var(--accent),var(--purple))"></div></div>
+      <div style="font-size:10px;color:var(--accent);margin-top:4px;font-family:var(--mono)">${pct}% · $739K remaining</div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid var(--green)">
+      <div class="stat-label">Active projects</div>
+      <div class="stat-num">${inProd}</div>
+      <div style="font-size:10px;color:var(--t2);margin-top:4px">${S.projects.filter(p=>p.status!=='complete').length} total open</div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid var(--amber)">
+      <div class="stat-label">Due this week</div>
+      <div class="stat-num" style="color:${dueThisWeek>0?'var(--amber)':'var(--t)'}">${dueThisWeek}</div>
+      <div style="font-size:10px;color:var(--t2);margin-top:4px">projects need attention</div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid var(--purple)">
+      <div class="stat-label">Check-ins today</div>
+      <div class="stat-num">${todayCI.length}<span style="font-size:14px;color:var(--t3);font-family:var(--body)"> /15</span></div>
+      <div style="font-size:10px;color:${todayCI.length>0?'var(--green)':'var(--amber)'};margin-top:4px">${15-todayCI.length} not yet checked in</div>
+    </div>
+  </div>
+
+  <div class="grid-2" style="margin-bottom:16px">
+    <!-- Upcoming deadlines -->
+    <div class="card">
+      <div class="section-head" style="margin-bottom:12px">
+        <div style="font-size:13px;font-weight:600">Upcoming Deadlines</div>
+        <button class="btn btn-ghost btn-sm" onclick="navigate('projects')">All projects</button>
+      </div>
+      <div class="gap-8">
+        ${upcoming.map(p=>{
+          const d=daysUntil(p.due);
+          const urgentColor=d<=3?'var(--red)':d<=7?'var(--amber)':'var(--t2)';
+          return `
+          <div style="display:flex;align-items:center;gap:10px;padding:8px;background:var(--surf);border-radius:var(--r);cursor:pointer" onclick="openProjectDetail('${p.id}')">
+            <div style="flex:1;min-width:0">
+              <div style="font-size:12px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">${p.name}</div>
+              <div style="font-size:10px;color:var(--t2);margin-top:2px">${p.client}</div>
+            </div>
+            ${statusBadge(p.status)}
+            <div style="font-size:11px;color:${urgentColor};font-family:var(--mono);flex-shrink:0;text-align:right">
+              ${formatDate(p.due)}<br>
+              <span style="font-size:9px">${d<=0?'OVERDUE':d===0?'TODAY':d+'d'}</span>
+            </div>
+          </div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Today's check-ins -->
+    <div class="card">
+      <div class="section-head" style="margin-bottom:12px">
+        <div style="font-size:13px;font-weight:600">Today's Check-ins</div>
+        <button class="btn btn-ghost btn-sm" onclick="navigate('checkins')">Check in</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:7px">
+        ${TEAM.slice(0,8).map(m=>{
+          const ci=todayCI.find(c=>c.userId===m.id);
+          return `<div title="${m.name}: ${ci?'✅ Checked in':'⏳ Not checked in'}" style="display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer" onclick="navigate('checkins')">
+            <div style="width:34px;height:34px;border-radius:50%;background:${m.color}18;border:2px solid ${ci?m.color:m.color+'40'};display:flex;align-items:center;justify-content:center;font-size:11px;font-weight:700;color:${m.color};position:relative">
+              ${m.ini}
+              <div style="position:absolute;bottom:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:${ci?'var(--green)':'var(--b)'};border:1.5px solid var(--card);font-size:6px;display:flex;align-items:center;justify-content:center">${ci?'✓':''}</div>
+            </div>
+            <div style="font-size:9px;color:var(--t2)">${m.name.split(' ')[0]}</div>
+          </div>`;
+        }).join('')}
+      </div>
+      ${todayCI.length>0?`<div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--b)">
+        ${todayCI.slice(0,2).map(ci=>{
+          const m=TEAM.find(t=>t.id===ci.userId);
+          return `<div style="margin-bottom:8px"><div style="font-size:10px;color:${m?.color||'var(--accent)'};font-weight:600;margin-bottom:2px">${ci.userName}</div><div style="font-size:11px;color:var(--t2)">${ci.today}</div></div>`;
+        }).join('')}
+      </div>`:''}
+    </div>
+  </div>
+
+  <!-- Project quick cards -->
+  <div>
+    <div style="font-size:13px;font-weight:600;margin-bottom:10px">All Projects</div>
+    <div class="proj-grid">
+      ${S.projects.map(p=>projectCard(p)).join('')}
+      <div class="proj-card" style="border:1px dashed var(--b);display:flex;align-items:center;justify-content:center;min-height:130px;cursor:pointer" onclick="openProjectModal()">
+        <div style="text-align:center;color:var(--t2)">
+          <div style="font-size:22px;margin-bottom:6px">+</div>
+          <div style="font-size:12px">Add Project</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   VIEW: PROJECTS
+═══════════════════════════════════════════════════ */
+function projectCard(p) {
+  const d = daysUntil(p.due);
+  const dueColor = d<=3&&p.status!=='complete'?'var(--red)':d<=7&&p.status!=='complete'?'var(--amber)':'var(--t2)';
+  return `
+  <div class="proj-card" onclick="openProjectDetail('${p.id}')">
+    <div class="proj-card-header">
+      <div style="flex:1;min-width:0;margin-right:8px">
+        <div class="proj-name">${p.name}</div>
+        <div class="proj-client">${p.client}</div>
+      </div>
+      <div class="proj-value">$${(p.value/1000).toFixed(0)}K</div>
+    </div>
+    <div style="margin-bottom:8px">${statusBadge(p.status)}</div>
+    <div class="prog-track"><div class="prog-fill" style="width:${p.progress}%;background:${progressColor(p.progress)}"></div></div>
+    <div class="proj-meta">
+      <span style="color:${dueColor}">${formatDate(p.due)}</span>
+      <span>·</span>
+      <span>${p.progress}%</span>
+      <span>·</span>
+      <span>${p.type}</span>
+    </div>
+    <div class="proj-team" style="margin-top:8px">${teamAvatars(p.team)}</div>
+  </div>`;
+}
+
+function viewProjects() {
+  return `
+<div class="fade-in">
+  <div class="section-head">
+    <div class="section-title">Projects</div>
+    <div style="display:flex;gap:8px;align-items:center">
+      <select id="proj-filter" style="width:auto;font-size:12px;padding:5px 8px" onchange="renderMain()">
+        <option value="all">All Status</option>
+        <option value="proposal">Proposal</option>
+        <option value="onboarding">Onboarding</option>
+        <option value="prep">Pre-Prod</option>
+        <option value="production">Production</option>
+        <option value="editing">Editing</option>
+        <option value="design">Design</option>
+        <option value="active">Active</option>
+        <option value="complete">Complete</option>
+      </select>
+      <button class="btn btn-primary" onclick="openProjectModal()">+ Add Project</button>
+    </div>
+  </div>
+  <div class="proj-grid" id="proj-grid">
+    ${S.projects.map(p=>projectCard(p)).join('')}
+    <div class="proj-card" style="border:1px dashed var(--b);display:flex;align-items:center;justify-content:center;min-height:160px" onclick="openProjectModal()">
+      <div style="text-align:center;color:var(--t2)"><div style="font-size:28px;margin-bottom:6px">+</div><div style="font-size:12px">New Project</div></div>
+    </div>
+  </div>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   VIEW: TEAM
+═══════════════════════════════════════════════════ */
+function viewTeam() {
+  const staff = TEAM.filter(m=>m.type==='staff');
+  const contractors = TEAM.filter(m=>m.type==='contractor');
+  const todayCI = S.checkins.filter(c=>c.date===todayKey());
+
+  function memberCard(m) {
+    const ci = todayCI.find(c=>c.userId===m.id);
+    const projs = S.projects.filter(p=>p.team.includes(m.name)&&p.status!=='complete');
+    return `
+    <div class="team-card">
+      <div style="position:relative">
+        <div class="team-avatar-lg" style="background:${m.color}18;border-color:${m.color}55;color:${m.color}">${m.ini}</div>
+        <div class="online-dot" style="background:${ci?'var(--green)':'var(--t3)'}"></div>
+      </div>
+      <div style="flex:1;min-width:0">
+        <div class="team-name">${m.name}</div>
+        <div class="team-role">${m.role} · <span style="color:${m.type==='staff'?'var(--accent)':'var(--amber)'};font-size:9px">${m.type}</span></div>
+        <div class="team-project">${projs.length?projs[0].name:'— available'}</div>
+      </div>
+      <div style="text-align:right;flex-shrink:0">
+        <div style="font-size:10px;color:var(--t2)">${projs.length} project${projs.length!==1?'s':''}</div>
+        <div style="font-size:9px;margin-top:3px;color:${ci?'var(--green)':'var(--t3)'}">${ci?'✓ Checked in':'Not checked in'}</div>
+      </div>
+    </div>`;
+  }
+
+  return `
+<div class="fade-in">
+  <div class="section-head">
+    <div class="section-title">Team</div>
+    <div style="font-size:12px;color:var(--t2)">${staff.length} staff · ${contractors.length} contractors</div>
+  </div>
+  <div style="font-size:11px;color:var(--t2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Staff</div>
+  <div class="gap-8" style="margin-bottom:20px">
+    ${staff.map(memberCard).join('')}
+  </div>
+  <div style="font-size:11px;color:var(--t2);letter-spacing:1px;text-transform:uppercase;margin-bottom:10px">Contractors</div>
+  <div class="grid-2">
+    ${contractors.map(memberCard).join('')}
+  </div>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   VIEW: CHAT
+═══════════════════════════════════════════════════ */
+function viewChat() {
+  const me = S.currentUser;
+  return `
+<div class="chat-area fade-in" style="height:100%;display:flex;flex-direction:column">
+  <div style="padding:12px 16px;border-bottom:1px solid var(--b);display:flex;align-items:center;justify-content:space-between">
+    <div>
+      <div style="font-family:var(--disp);font-size:18px;letter-spacing:2px">Team Chat</div>
+      <div style="font-size:11px;color:var(--t2)">#general · ${TEAM.length} members</div>
+    </div>
+    <div style="font-size:11px;color:var(--t2)">${today()}</div>
+  </div>
+  <div class="chat-messages" id="chat-messages-wrap">
+    ${S.chat.map(msg=>{
+      const m = TEAM.find(t=>t.name===msg.from)||{ini:msg.from.substr(0,2).toUpperCase(),color:'#888',name:msg.from};
+      const isMe = me && msg.from===me.name;
+      return `
+      <div class="chat-msg ${isMe?'mine':''}">
+        <div style="width:28px;height:28px;border-radius:50%;background:${m.color}18;border:1.5px solid ${m.color}55;color:${m.color};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;flex-shrink:0">${m.ini}</div>
+        <div>
+          ${!isMe?`<div class="chat-sender" style="color:${m.color}">${msg.from}</div>`:''}
+          <div class="chat-bubble">
+            <div class="chat-text">${msg.text}</div>
+            <div class="chat-time">${msg.time}</div>
+          </div>
+        </div>
+      </div>`;
+    }).join('')}
+  </div>
+  <div class="chat-input-row">
+    <input class="chat-input" id="chat-input" placeholder="${me?`Message as ${me.name}...`:'Select a user to chat'}" ${me?'':'disabled'} onkeydown="handleChatKey(event)">
+    <button class="btn btn-primary btn-sm" onclick="sendChat()" style="flex-shrink:0">Send</button>
+  </div>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   VIEW: CHECK-INS
+═══════════════════════════════════════════════════ */
+function viewCheckIns() {
+  const me = S.currentUser;
+  const todayCI = S.checkins.filter(c=>c.date===todayKey());
+  const myCI = me ? todayCI.find(c=>c.userId===me.id) : null;
+  const moods = ['🔥','😊','😐','😓','🤒'];
+
+  return `
+<div class="fade-in">
+  <div class="section-head">
+    <div class="section-title">Daily Check-in</div>
+    <div style="font-size:12px;color:var(--t2)">${today()}</div>
+  </div>
+
+  ${!me?`<div class="card" style="text-align:center;padding:30px;color:var(--t2)"><div style="font-size:16px;margin-bottom:8px">Select your profile to check in</div><button class="btn btn-primary" onclick="showUserSelect()">Choose Profile</button></div>`:`
+  <!-- My check-in form -->
+  <div class="card" style="margin-bottom:16px;border:1px solid ${me.color}33">
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:16px">
+      <div style="width:36px;height:36px;border-radius:50%;background:${me.color}18;border:2px solid ${me.color};display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:${me.color}">${me.ini}</div>
+      <div>
+        <div style="font-size:13px;font-weight:600">${me.name}'s Check-in</div>
+        <div style="font-size:10px;color:var(--t2)">${me.role}</div>
+      </div>
+      ${myCI?`<span class="badge badge-green" style="margin-left:auto">✓ Submitted</span>`:''}
+    </div>
+    ${myCI?`
+    <div class="gap-8">
+      <div class="note-item"><div class="note-author">Yesterday</div><div class="note-text">${myCI.yesterday}</div></div>
+      <div class="note-item"><div class="note-author">Today</div><div class="note-text">${myCI.today}</div></div>
+      ${myCI.blockers?`<div class="note-item" style="border-left-color:var(--red)"><div class="note-author" style="color:var(--red)">Blocker</div><div class="note-text">${myCI.blockers}</div></div>`:''}
+    </div>
+    <button class="btn btn-ghost btn-sm" style="margin-top:12px" onclick="deleteCheckin('${myCI.id}')">Edit / Re-submit</button>
+    `:`
+    <div class="gap-12">
+      <div class="form-group" style="margin:0">
+        <label class="form-label">What did you work on yesterday?</label>
+        <textarea id="ci-yesterday" placeholder="What did you complete..."></textarea>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">What are you working on today?</label>
+        <textarea id="ci-today" placeholder="What's your focus today..."></textarea>
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">Any blockers? (optional)</label>
+        <input id="ci-blockers" placeholder="Anything slowing you down?">
+      </div>
+      <div class="form-group" style="margin:0">
+        <label class="form-label">How are you feeling?</label>
+        <div style="display:flex;gap:6px">
+          ${moods.map((m,i)=>`<button class="mood-btn" id="mood-${i}" onclick="selectMood(${i})">${m}</button>`).join('')}
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="submitCheckin()">Submit Check-in</button>
+    </div>`}
+  </div>`}
+
+  <!-- Team check-ins -->
+  <div class="card">
+    <div style="font-size:13px;font-weight:600;margin-bottom:14px">Team Check-ins — ${todayCI.length} of ${TEAM.length} submitted</div>
+    <div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:16px">
+      ${TEAM.map(m=>{
+        const ci=todayCI.find(c=>c.userId===m.id);
+        return `<div title="${m.name}" style="display:flex;flex-direction:column;align-items:center;gap:3px">
+          <div style="width:32px;height:32px;border-radius:50%;background:${m.color}18;border:2px solid ${ci?m.color:m.color+'30'};display:flex;align-items:center;justify-content:center;font-size:10px;font-weight:700;color:${ci?m.color:m.color+'80'}">${m.ini}</div>
+          <div style="font-size:8px;color:${ci?'var(--t2)':'var(--t3)'}">${m.name.split(' ')[0]}</div>
+        </div>`;
+      }).join('')}
+    </div>
+    <div class="gap-8">
+      ${todayCI.length===0?`<div style="text-align:center;color:var(--t2);padding:20px;font-size:12px">No check-ins yet today</div>`:''}
+      ${todayCI.map(ci=>{
+        const m=TEAM.find(t=>t.id===ci.userId);
+        if(!m)return '';
+        return `
+        <div style="padding:12px;background:var(--surf);border-radius:var(--r);border-left:3px solid ${m.color}">
+          <div style="display:flex;align-items:center;gap:8px;margin-bottom:8px">
+            <div style="width:24px;height:24px;border-radius:50%;background:${m.color}18;border:1.5px solid ${m.color};display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700;color:${m.color}">${m.ini}</div>
+            <div style="font-size:12px;font-weight:600;color:${m.color}">${ci.userName}</div>
+            ${ci.mood?`<div style="font-size:14px;margin-left:auto">${moods[ci.mood]||''}</div>`:''}
+          </div>
+          <div class="grid-2" style="gap:8px">
+            <div><div style="font-size:9px;color:var(--t2);margin-bottom:2px">YESTERDAY</div><div style="font-size:11px">${ci.yesterday||'—'}</div></div>
+            <div><div style="font-size:9px;color:var(--t2);margin-bottom:2px">TODAY</div><div style="font-size:11px">${ci.today||'—'}</div></div>
+          </div>
+          ${ci.blockers?`<div style="margin-top:6px;padding:6px 8px;background:rgba(255,68,68,.1);border-radius:4px;border-left:2px solid var(--red);font-size:11px;color:var(--red)">⚠ ${ci.blockers}</div>`:''}
+        </div>`;
+      }).join('')}
+    </div>
+  </div>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   VIEW: SETTINGS
+═══════════════════════════════════════════════════ */
+function viewSettings() {
+  return `
+<div class="fade-in">
+  <div class="section-head"><div class="section-title">Settings</div></div>
+  <div class="gap-12">
+
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;margin-bottom:12px">DiffBot AI (Anthropic API)</div>
+      <div class="form-group">
+        <label class="form-label">Anthropic API Key</label>
+        <input type="password" id="api-key-input" value="${S.settings.apiKey}" placeholder="sk-ant-api03-...">
+        <div style="font-size:10px;color:var(--t2);margin-top:5px">Get your key at console.anthropic.com · Stored locally in your browser</div>
+      </div>
+      <button class="btn btn-primary btn-sm" onclick="saveApiKey()">Save Key</button>
+      ${S.settings.apiKey?`<span style="margin-left:8px;font-size:11px;color:var(--green)">✓ Key saved</span>`:''}
+    </div>
+
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;margin-bottom:12px">Profile</div>
+      <div style="font-size:12px;color:var(--t2);margin-bottom:10px">Current: ${S.currentUser?.name||'None selected'}</div>
+      <button class="btn btn-ghost btn-sm" onclick="showUserSelect()">Switch Profile</button>
+    </div>
+
+    <div class="card">
+      <div style="font-size:13px;font-weight:600;margin-bottom:12px">Data</div>
+      <div style="display:flex;gap:8px">
+        <button class="btn btn-ghost btn-sm" onclick="exportData()">Export JSON</button>
+        <button class="btn btn-danger btn-sm" onclick="if(confirm('Reset all data?')){localStorage.removeItem('${STORE_KEY}');location.reload()}">Reset All Data</button>
+      </div>
+    </div>
+
+    <div class="card" style="border-color:var(--purple)33">
+      <div style="font-size:13px;font-weight:600;margin-bottom:4px">About</div>
+      <div style="font-size:11px;color:var(--t2);line-height:1.7">
+        Diff Works Team Hub · Built by <a href="https://akiradigital.net" target="_blank">Akira Digital</a><br>
+        Version 1.0 · All data stored locally in your browser
+      </div>
+    </div>
+  </div>
+</div>`;
+}
+
+/* ═══════════════════════════════════════════════════
+   RENDER MAIN
+═══════════════════════════════════════════════════ */
+function renderMain() {
+  const el = document.getElementById('main');
+  const views = {
+    dashboard: viewDashboard,
+    projects: viewProjects,
+    team: viewTeam,
+    chat: viewChat,
+    checkins: viewCheckIns,
+    settings: viewSettings,
+  };
+  el.innerHTML = (views[S.view]||viewDashboard)();
+  if(S.view==='chat') { 
+    const wrap = document.getElementById('chat-messages-wrap');
+    if(wrap) wrap.scrollTop = wrap.scrollHeight;
+  }
+}
+
+/* ═══════════════════════════════════════════════════
+   PROJECT MODAL
+═══════════════════════════════════════════════════ */
+function openProjectModal(projectId) {
+  const p = projectId ? S.projects.find(x=>x.id===projectId) : null;
+  const title = p ? 'Edit Project' : 'New Project';
+  const types = ['Commercial Video','Photo + Design','Event A/V','Design & Print','Recording Studio','Podcast','Youth Workshop','Marketing Campaign','Other'];
+  const statuses = ['proposal','onboarding','prep','production','design','editing','active','complete'];
+
+  document.getElementById('modal-title').textContent = title;
+  document.getElementById('modal-body').innerHTML = `
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Project Name *</label><input id="pf-name" value="${p?.name||''}" placeholder="e.g. TechFlow Brand Video"></div>
+    <div class="form-group"><label class="form-label">Client *</label><input id="pf-client" value="${p?.client||''}" placeholder="Client company"></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Type</label><select id="pf-type">${types.map(t=>`<option value="${t}" ${p?.type===t?'selected':''}>${t}</option>`).join('')}</select></div>
+    <div class="form-group"><label class="form-label">Status</label><select id="pf-status">${statuses.map(s=>`<option value="${s}" ${p?.status===s?'selected':''}>${statusLabel(s)}</option>`).join('')}</select></div>
+  </div>
+  <div class="form-row">
+    <div class="form-group"><label class="form-label">Value ($)</label><input id="pf-value" type="number" value="${p?.value||''}" placeholder="45000"></div>
+    <div class="form-group"><label class="form-label">Due Date</label><input id="pf-due" type="date" value="${p?.due||''}"></div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Description</label>
+    <textarea id="pf-desc" placeholder="Project scope and details...">${p?.description||''}</textarea>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Assign Team Members</label>
+    <div style="display:flex;flex-wrap:wrap;gap:6px">${TEAM.map(m=>`
+      <label style="display:flex;align-items:center;gap:5px;padding:4px 9px;border:1px solid var(--b);border-radius:10px;cursor:pointer;font-size:11px;background:${p?.team?.includes(m.name)?m.color+'18':'transparent'};border-color:${p?.team?.includes(m.name)?m.color+'55':'var(--b)'}">
+        <input type="checkbox" style="width:12px;height:12px;margin:0" name="team-member" value="${m.name}" ${p?.team?.includes(m.name)?'checked':''}> ${m.name}
+      </label>`).join('')}
+    </div>
+  </div>
+  <div class="form-group">
+    <label class="form-label">Progress (%)</label>
+    <div style="display:flex;align-items:center;gap:10px">
+      <input type="range" id="pf-progress" min="0" max="100" value="${p?.progress||0}" style="flex:1;background:transparent;accent-color:var(--accent)" oninput="document.getElementById('pf-progress-val').textContent=this.value+'%'">
+      <span id="pf-progress-val" style="font-family:var(--mono);font-size:12px;width:36px">${p?.progress||0}%</span>
+    </div>
+  </div>`;
+
+  document.getElementById('modal-footer').innerHTML = `
+    ${p?`<button class="btn btn-danger btn-sm" onclick="deleteProject('${p.id}')">Delete</button><div style="flex:1"></div>`:''}
+    <button class="btn btn-ghost" onclick="closeModal()">Cancel</button>
+    <button class="btn btn-primary" onclick="saveProject('${p?.id||''}')">Save Project</button>`;
+
+  document.getElementById('modal-overlay').style.display='flex';
+}
+
+function saveProject(existingId) {
+  const name = document.getElementById('pf-name').value.trim();
+  const client = document.getElementById('pf-client').value.trim();
+  if(!name||!client){alert('Name and client are required.');return;}
+
+  const team = [...document.querySelectorAll('input[name="team-member"]:checked')].map(el=>el.value);
+  const proj = {
+    id: existingId||uid(),
+    name, client,
+    type: document.getElementById('pf-type').value,
+    status: document.getElementById('pf-status').value,
+    value: parseFloat(document.getElementById('pf-value').value)||0,
+    due: document.getElementById('pf-due').value,
+    description: document.getElementById('pf-desc').value,
+    progress: parseInt(document.getElementById('pf-progress').value)||0,
+    team,
+    notes: existingId ? S.projects.find(p=>p.id===existingId)?.notes||[] : [],
+    links: existingId ? S.projects.find(p=>p.id===existingId)?.links||[] : [],
+    deliverables: existingId ? S.projects.find(p=>p.id===existingId)?.deliverables||[] : [],
+    createdAt: existingId ? S.projects.find(p=>p.id===existingId)?.createdAt||todayKey() : todayKey(),
+  };
+
+  if(existingId) {
+    S.projects = S.projects.map(p=>p.id===existingId?proj:p);
+  } else {
+    S.projects.push(proj);
+  }
+  saveState(); closeModal(); renderMain();
+}
+
+function deleteProject(id) {
+  if(!confirm('Delete this project?'))return;
+  S.projects = S.projects.filter(p=>p.id!==id);
+  saveState(); closeModal(); renderMain();
+}
+
+/* ═══════════════════════════════════════════════════
+   PROJECT DETAIL MODAL
+═══════════════════════════════════════════════════ */
+function openProjectDetail(id) {
+  const p = S.projects.find(x=>x.id===id);
+  if(!p)return;
+
+  document.getElementById('modal-title').textContent = p.name;
+  document.getElementById('modal-body').innerHTML = `
+  <div style="margin-bottom:14px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    ${statusBadge(p.status)}
+    <span style="font-size:12px;color:var(--t2)">${p.client} · ${p.type}</span>
+    <span style="font-family:var(--mono);font-size:14px;color:var(--green);margin-left:auto">$${(p.value/1000).toFixed(0)}K</span>
+    <span style="font-size:12px;color:var(--t2)">Due ${formatDate(p.due)}</span>
+  </div>
+  <div style="font-size:12px;color:var(--t2);margin-bottom:14px;line-height:1.6">${p.description||'No description.'}</div>
+
+  <!-- Progress -->
+  <div style="margin-bottom:14px">
+    <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--t2);margin-bottom:5px"><span>Progress</span><span style="font-family:var(--mono)">${p.progress}%</span></div>
+    <div class="prog-track" style="height:6px"><div class="prog-fill" style="width:${p.progress}%;background:${progressColor(p.progress)}"></div></div>
+  </div>
+
+  <div class="grid-2" style="gap:14px;margin-bottom:14px">
+    <!-- Team -->
+    <div>
+      <div class="label">Crew</div>
+      <div style="display:flex;flex-direction:column;gap:5px">
+        ${p.team.map(n=>{
+          const m=TEAM.find(t=>t.name===n);
+          if(!m)return '';
+          return `<div style="display:flex;align-items:center;gap:7px"><div style="width:22px;height:22px;border-radius:50%;background:${m.color}18;border:1.5px solid ${m.color}55;color:${m.color};display:flex;align-items:center;justify-content:center;font-size:9px;font-weight:700">${m.ini}</div><span style="font-size:12px">${m.name}</span><span style="font-size:10px;color:var(--t2)">${m.role}</span></div>`;
+        }).join('')}
+      </div>
+    </div>
+
+    <!-- Deliverables -->
+    <div>
+      <div class="label">Deliverables</div>
+      <div>${(p.deliverables||[]).map((d,i)=>`
+        <div class="deliv-item">
+          <div class="deliv-check ${d.done?'done':''}" onclick="toggleDeliverable('${p.id}',${i})">${d.done?'✓':''}</div>
+          <span class="deliv-text ${d.done?'done':''}">${d.text}</span>
+        </div>`).join('')||'<span style="font-size:11px;color:var(--t2)">No deliverables added</span>'}
+      </div>
+    </div>
+  </div>
+
+  <!-- Links -->
+  ${p.links?.length?`<div style="margin-bottom:14px"><div class="label">Links</div><div style="display:flex;gap:8px;flex-wrap:wrap">${p.links.map(l=>`<a href="${l.url}" target="_blank" class="btn btn-ghost btn-sm">🔗 ${l.label}</a>`).join('')}</div></div>`:''}
+
+  <!-- Notes -->
+  <div>
+    <div class="label">Notes & Activity</div>
+    <div class="gap-8" style="margin-bottom:12px">
+      ${p.notes?.length?(p.notes.map(n=>`<div class="note-item"><div class="note-author">${n.author}</div><div class="note-text">${n.text}</div><div class="note-date">${n.date}</div></div>`).join('')):'<div style="font-size:11px;color:var(--t2)">No notes yet</div>'}
+    </div>
+    <div style="display:flex;gap:8px">
+      <input id="note-input" placeholder="Add a note..." style="flex:1" onkeydown="if(event.key==='Enter')addNote('${p.id}')">
+      <button class="btn btn-ghost btn-sm" onclick="addNote('${p.id}')">Add</button>
+    </div>
+  </div>`;
+
+  document.getElementById('modal-footer').innerHTML = `
+    <button class="btn btn-ghost" onclick="closeModal()">Close</button>
+    <button class="btn btn-primary" onclick="openProjectModal('${p.id}')">Edit Project</button>`;
+
+  document.getElementById('modal-overlay').style.display='flex';
+}
+
+function addNote(projectId) {
+  const input = document.getElementById('note-input');
+  const text = input.value.trim();
+  if(!text)return;
+  const p = S.projects.find(x=>x.id===projectId);
+  if(!p)return;
+  if(!p.notes)p.notes=[];
+  p.notes.push({author:S.currentUser?.name||'TK',text,date:todayKey()});
+  saveState();
+  input.value='';
+  openProjectDetail(projectId);
+}
+
+function toggleDeliverable(projectId, idx) {
+  const p = S.projects.find(x=>x.id===projectId);
+  if(!p||!p.deliverables[idx])return;
+  p.deliverables[idx].done = !p.deliverables[idx].done;
+  p.progress = Math.round((p.deliverables.filter(d=>d.done).length/p.deliverables.length)*100);
+  saveState();
+  openProjectDetail(projectId);
+}
+
+/* ═══════════════════════════════════════════════════
+   CHECK-IN ACTIONS
+═══════════════════════════════════════════════════ */
+let selectedMood = null;
+function selectMood(idx) {
+  selectedMood = idx;
+  document.querySelectorAll('.mood-btn').forEach((el,i)=>el.classList.toggle('active',i===idx));
+}
+
+function submitCheckin() {
+  const me = S.currentUser;
+  if(!me)return;
+  const yesterday = document.getElementById('ci-yesterday')?.value?.trim();
+  const today_val = document.getElementById('ci-today')?.value?.trim();
+  if(!yesterday||!today_val){alert('Please fill in yesterday and today fields.');return;}
+
+  S.checkins.push({
+    id: uid(), userId: me.id, userName: me.name,
+    date: todayKey(), yesterday, today: today_val,
+    blockers: document.getElementById('ci-blockers')?.value?.trim()||'',
+    mood: selectedMood,
+  });
+  selectedMood = null;
+  saveState(); renderMain();
+}
+
+function deleteCheckin(id) {
+  S.checkins = S.checkins.filter(c=>c.id!==id);
+  saveState(); renderMain();
+}
+
+/* ═══════════════════════════════════════════════════
+   CHAT ACTIONS
+═══════════════════════════════════════════════════ */
+function sendChat() {
+  const me = S.currentUser;
+  if(!me)return;
+  const input = document.getElementById('chat-input');
+  const text = input.value.trim();
+  if(!text)return;
+  const now = new Date();
+  S.chat.push({
+    id:uid(), from:me.name, text,
+    time:`${now.getHours()}:${String(now.getMinutes()).padStart(2,'0')}`,
+    date:'Today',
+  });
+  input.value='';
+  saveState(); renderMain();
+}
+
+function handleChatKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendChat();} }
+
+/* ═══════════════════════════════════════════════════
+   SETTINGS ACTIONS
+═══════════════════════════════════════════════════ */
+function saveApiKey() {
+  const val = document.getElementById('api-key-input')?.value?.trim();
+  S.settings.apiKey = val;
+  saveState();
+  updateApiKeyStatus();
+  renderMain();
+}
+
+function updateApiKeyStatus() {
+  const el = document.getElementById('api-key-status');
+  if(el) el.textContent = S.settings.apiKey ? 'DiffBot: ✓ active' : 'DiffBot: no key';
+  if(el) el.style.color = S.settings.apiKey ? 'var(--green)' : 'var(--t3)';
+  const hint = document.getElementById('ai-key-hint');
+  if(hint) hint.textContent = S.settings.apiKey ? '' : 'No API key · Add in Settings';
+  if(hint) hint.style.color = 'var(--amber)';
+}
+
+function exportData() {
+  const blob = new Blob([JSON.stringify(S,null,2)],{type:'application/json'});
+  const a = document.createElement('a');
+  a.href=URL.createObjectURL(blob); a.download='diffworks-hub-data.json'; a.click();
+}
+
+/* ═══════════════════════════════════════════════════
+   MODAL HELPERS
+═══════════════════════════════════════════════════ */
+function closeModal(event) {
+  if(event&&event.target!==document.getElementById('modal-overlay'))return;
+  document.getElementById('modal-overlay').style.display='none';
+}
+
+/* ═══════════════════════════════════════════════════
+   USER SELECT
+═══════════════════════════════════════════════════ */
+function showUserSelect() {
+  document.getElementById('user-select-screen').style.display='flex';
+  renderUserSelect();
+}
+
+function renderUserSelect() {
+  const grid = document.getElementById('user-select-grid');
+  const staff = TEAM.filter(m=>m.type==='staff');
+  const contractors = TEAM.filter(m=>m.type==='contractor');
+  const all = [...staff,...contractors];
+  grid.innerHTML = all.map(m=>`
+    <div class="user-select-card" onclick="selectUser('${m.id}')">
+      <div class="user-select-avatar" style="background:${m.color}18;border:2px solid ${m.color};color:${m.color}">${m.ini}</div>
+      <div class="user-select-name">${m.name}</div>
+      <div class="user-select-role">${m.role}</div>
+      <div style="font-size:9px;margin-top:4px;color:${m.type==='staff'?'var(--accent)':'var(--amber)'}">${m.type}</div>
+    </div>`).join('');
+}
+
+function selectUser(id) {
+  const m = TEAM.find(t=>t.id===id);
+  if(!m)return;
+  S.currentUser = m;
+  saveState();
+  document.getElementById('user-select-screen').style.display='none';
+  document.getElementById('app').style.display='grid';
+  updateTopbarUser();
+  renderMain();
+  renderAI();
+  aiGreeting();
+}
+
+function updateTopbarUser() {
+  const m = S.currentUser;
+  if(!m)return;
+  const el = document.getElementById('topbar-avatar');
+  const nl = document.getElementById('topbar-name');
+  if(el) {el.textContent=m.ini; el.style.background=m.color+'18'; el.style.border=`1.5px solid ${m.color}55`; el.style.color=m.color;}
+  if(nl) nl.textContent=m.name;
+}
+
+/* ═══════════════════════════════════════════════════
+   DIFFBOT AI
+═══════════════════════════════════════════════════ */
+const AI_QUICK = ['What\'s due this week?','Any blockers today?','Who\'s available?','Revenue summary','Prioritize my tasks'];
+
+function buildSystemPrompt() {
+  const overdueProjs = S.projects.filter(p=>daysUntil(p.due)<0&&p.status!=='complete');
+  const dueThisWeek = S.projects.filter(p=>{const d=daysUntil(p.due);return d>=0&&d<=7&&p.status!=='complete';});
+  const todayCI = S.checkins.filter(c=>c.date===todayKey());
+  const blockers = todayCI.filter(c=>c.blockers);
+  const totalValue = S.projects.filter(p=>p.status!=='complete').reduce((a,p)=>a+p.value,0);
+
+  return `You are DiffBot, the AI operations assistant for Diff Works, a Bay Area creative production agency run by TK.
+
+CURRENT USER: ${S.currentUser?.name||'TK'} (${S.currentUser?.role||'Team member'})
+
+ACTIVE PROJECTS (${S.projects.filter(p=>p.status!=='complete').length}):
+${S.projects.filter(p=>p.status!=='complete').map(p=>`- ${p.name} | ${p.client} | ${statusLabel(p.status)} | ${p.progress}% | Due ${p.due} | $${(p.value/1000).toFixed(0)}K | Team: ${p.team.join(', ')}`).join('\n')}
+
+${overdueProjs.length?`⚠ OVERDUE: ${overdueProjs.map(p=>p.name).join(', ')}`:''}
+DUE THIS WEEK: ${dueThisWeek.length?dueThisWeek.map(p=>`${p.name} (${formatDate(p.due)})`).join(', '):'None'}
+OPEN PIPELINE VALUE: $${(totalValue/1000).toFixed(0)}K
+REVENUE TO GOAL: $261K / $1M (26%)
+
+TODAY'S CHECK-INS (${todayCI.length}/${TEAM.length}):
+${todayCI.map(c=>`- ${c.userName}: Today → ${c.today}${c.blockers?' | ⚠ BLOCKER: '+c.blockers:''}`).join('\n')||'None yet'}
+${blockers.length?`BLOCKERS: ${blockers.map(c=>c.userName+': '+c.blockers).join(' | ')}`:''}
+
+TEAM: ${TEAM.filter(m=>m.type==='staff').map(m=>m.name).join(', ')} (staff) + ${TEAM.filter(m=>m.type==='contractor').length} contractors
+
+Be concise and action-oriented. Use bullet points for lists. Flag urgent items with ⚠. Give specific names and dates. If TK needs to act on something, say so clearly.`;
+}
+
+function renderAI() {
+  const wrap = document.getElementById('ai-messages');
+  if(!wrap)return;
+  wrap.innerHTML = S.aiMessages.map(m=>`
+    <div class="ai-msg ${m.role}" style="animation:fadeIn .2s ease">${m.role==='bot'?formatAIText(m.content):m.content}</div>
+  `).join('');
+  wrap.scrollTop = wrap.scrollHeight;
+
+  const qc = document.getElementById('ai-quick-btns');
+  if(qc) qc.innerHTML = AI_QUICK.map(q=>`<button class="ai-quick-btn" onclick="quickAsk('${q.replace(/'/g,'\\\'')}')">${q}</button>`).join('');
+  updateApiKeyStatus();
+}
+
+function formatAIText(text) {
+  return text
+    .replace(/\*\*(.*?)\*\*/g,'<strong>$1</strong>')
+    .replace(/\*(.*?)\*/g,'<em>$1</em>')
+    .replace(/^[-•] (.+)$/gm,'<div style="padding-left:8px;margin:2px 0">· $1</div>')
+    .replace(/\n\n/g,'<br><br>')
+    .replace(/\n/g,'<br>');
+}
+
+async function sendAI() {
+  const input = document.getElementById('ai-input');
+  const text = input.value.trim();
+  if(!text)return;
+  input.value='';
+  if(!S.settings.apiKey){
+    S.aiMessages.push({role:'bot',content:'Please add your Anthropic API key in **Settings** to enable DiffBot.'});
+    renderAI(); saveState(); return;
+  }
+  S.aiMessages.push({role:'user',content:text});
+  S.aiMessages.push({role:'bot',content:'<span class="spin">⟳</span> Thinking...',thinking:true});
+  renderAI();
+
+  try {
+    const messages = S.aiMessages
+      .filter(m=>!m.thinking)
+      .slice(-10)
+      .map(m=>({role:m.role==='user'?'user':'assistant',content:m.content}));
+
+    const res = await fetch('/api/chat',{
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1024,system:buildSystemPrompt(),messages})
+    });
+    let reply;
+    if(res.ok){
+      const d=await res.json();
+      reply=d.content?.[0]?.text||'Sorry, I had trouble with that.';
+    } else { throw new Error('proxy'); }
+    S.aiMessages = S.aiMessages.filter(m=>!m.thinking);
+    S.aiMessages.push({role:'bot',content:reply});
+  } catch(e) {
+    // Direct Anthropic call fallback
+    try {
+      const messages = S.aiMessages
+        .filter(m=>!m.thinking)
+        .slice(-10)
+        .map(m=>({role:m.role==='user'?'user':'assistant',content:m.content}));
+      const res = await fetch('https://api.anthropic.com/v1/messages',{
+        method:'POST',
+        headers:{'Content-Type':'application/json','x-api-key':S.settings.apiKey,'anthropic-version':'2023-06-01'},
+        body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:1024,system:buildSystemPrompt(),messages})
+      });
+      const d=await res.json();
+      const reply=d.content?.[0]?.text||'Sorry — something went wrong.';
+      S.aiMessages = S.aiMessages.filter(m=>!m.thinking);
+      S.aiMessages.push({role:'bot',content:reply});
+    } catch(e2){
+      S.aiMessages = S.aiMessages.filter(m=>!m.thinking);
+      S.aiMessages.push({role:'bot',content:'Network error. Check your API key in Settings and try again.'});
+    }
+  }
+  saveState(); renderAI();
+}
+
+function quickAsk(q) {
+  document.getElementById('ai-input').value=q;
+  sendAI();
+}
+
+function handleAIKey(e) { if(e.key==='Enter'&&!e.shiftKey){e.preventDefault();sendAI();} }
+
+function clearAI() {
+  S.aiMessages=[];
+  saveState(); renderAI(); aiGreeting();
+}
+
+function aiGreeting() {
+  const overdueCount = S.projects.filter(p=>daysUntil(p.due)<0&&p.status!=='complete').length;
+  const dueWeekCount = S.projects.filter(p=>{const d=daysUntil(p.due);return d>=0&&d<=7&&p.status!=='complete';}).length;
+  const todayCI = S.checkins.filter(c=>c.date===todayKey()).length;
+  const name = S.currentUser?.name||'TK';
+
+  let greeting = `Hey ${name}! Here's your snapshot:\n\n`;
+  greeting += `· **${S.projects.filter(p=>p.status!=='complete').length}** active projects open\n`;
+  greeting += `· **${dueWeekCount}** due this week\n`;
+  if(overdueCount>0) greeting += `· ⚠ **${overdueCount}** overdue — needs attention\n`;
+  greeting += `· **${todayCI}** of 15 team check-ins today\n`;
+  greeting += `· Revenue: **$261K / $1M** (26%)\n\n`;
+  greeting += `What do you need help with?`;
+
+  if(!S.settings.apiKey) {
+    greeting = `Hey ${name}! I'm DiffBot, your operations assistant.\n\nTo activate me, add your **Anthropic API key** in Settings. I'll help you track projects, manage crew, and hit the $1M goal.\n\nGo to ⚙️ Settings → add your key → come back!`;
+  }
+
+  S.aiMessages=[{role:'bot',content:greeting}];
+  saveState(); renderAI();
+}
+
+/* ═══════════════════════════════════════════════════
+   INIT
+═══════════════════════════════════════════════════ */
+loadState();
+
+// Build user select grid
+const grid = document.getElementById('user-select-grid');
+if(grid) {
+  const allTeam = TEAM;
+  grid.innerHTML = allTeam.map(m=>`
+    <div class="user-select-card" onclick="selectUser('${m.id}')">
+      <div class="user-select-avatar" style="background:${m.color}18;border:2px solid ${m.color};color:${m.color}">${m.ini}</div>
+      <div class="user-select-name">${m.name}</div>
+      <div class="user-select-role">${m.role}</div>
+      <div style="font-size:9px;margin-top:3px;color:${m.type==='staff'?'var(--accent)':'var(--amber)'}">${m.type}</div>
+    </div>`).join('');
+}
+
+// If user already set, go straight to app
+if(S.currentUser) {
+  document.getElementById('user-select-screen').style.display='none';
+  document.getElementById('app').style.display='grid';
+  updateTopbarUser();
+  renderMain();
+  if(!S.aiMessages||S.aiMessages.length===0) aiGreeting();
+  else renderAI();
+  updateApiKeyStatus();
+}
+</script>
+</body>
+</html>
